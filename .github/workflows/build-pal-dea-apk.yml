@@ -1,0 +1,49 @@
+name: Build Paldea Native APK (Mali-safe)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - apk-build-mali
+    - main
+    paths:
+      - 'scripts/build_apk_pc.sh'
+      - 'dm/**'
+      - '.github/workflows/build-pal-dea-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl python3 python3-venv gcc g++ make cmake ninja-build unzip zip tar pkg-config
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build APK (Scarlet/Violet, no Qualcomm Turnip bundle)
+        env:
+          GAME: '01008F6008C5E000'
+          TURNIP: '0'
+          WORK: '${{ runner.temp }}/paldea-build'
+        run: bash scripts/build_apk_pc.sh
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PaldeaNative-APK-Mali-safe
+          path: '${{ runner.temp }}/paldea-build/PaldeaNative.apk'
+          if-no-files-found: error
+          retention-days: 14
